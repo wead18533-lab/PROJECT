@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B站内容深度分析</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 50px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        /* tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            padding: 12px 30px;
+            border: 2px solid white;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn:hover, .tab-btn.active {
+            background: white;
+            color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        /* Content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ===== 播放量前10分析 ===== */
+        .section {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .section h3 {
+            color: #764ba2;
+            margin-top: 20px;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        /* ===== 视频卡片 ===== */
+        .video-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .video-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .rank {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 35px;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+
+        .video-title {
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .video-title a {
+            color: #667eea;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .video-title a:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.2em;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .stat-value.highlight {
+            color: #e74c3c;
+        }
+
+        .tags {
+            margin: 10px 0;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.85em;
+            margin-right: 8px;
+            margin-bottom: 5px;
+        }
+
+        .reason {
+            background: #fff3cd;
+            padding: 12px;
+            border-left: 4px solid #ffc107;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 0.95em;
+            color: #333;
+        }
+
+        /* ===== 总结框 ===== */
+        .summary-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .summary-box h4 {
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .summary-item {
+            padding: 8px 0;
+            line-height: 1.6;
+        }
+
+        .summary-item strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        /* ===== 数据特征表格 ===== */
+        .feature-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        .feature-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        .feature-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .feature-table tr:hover {
+            background: #f5f7fa;
+        }
+
+        /* ===== 标签分析 ===== */
+        .tags-analysis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .tag-item {
+            background: white;
+            border: 2px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .tag-name {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+            margin-bottom: 8px;
+        }
+
+        .tag-count {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        /* ===== 标题分析 ===== */
+        .insight-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+
+        .insight-box strong {
+            color: #667eea;
+        }
+
+        /* ===== 导入提示 ===== */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ===== 警告框 ===== */
+        .error-box {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #f5c6cb;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab-btn {
+                width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .tags-analysis {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 B站内容深度分析报告</h1>
+            <p>挖掘爆款规律，找到成功公式</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="showTab('top10')">🔥 播放量前10分析</button>
+            <button class="tab-btn" onclick="showTab('top100')">💎 投币数前100分析</button>
+        </div>
+
+        <!-- ===== 播放量前10分析 ===== -->
+        <div id="top10" class="tab-content active">
+            <div id="top10-loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>正在加载播放量前10分析...</p>
+            </div>
+
+            <div id="top10-content" style="display: none;"></div>
+
+            <div id="top10-error" style="display: none;" class="error-box"></div>
+        </div>
+
+        <!-- ===== 投币数前100分析 ===== -->
+        <div id="top100" class="tab-content">
+            <div id="top100-loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>正在加载投币数前100分析...</p>
+            </div>
+
+            <div id="top100-content" style="display: none;"></div>
+
+            <div id="top100-error" style="display: none;" class="error-box"></div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // 隐藏所有tab
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            // 显示当前tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            // 加载数据
+            if (tabName === 'top10') {
+                loadTop10Data();
+            } else {
+                loadTop100Data();
+            }
+        }
+
+        function loadTop10Data() {
+            const loading = document.getElementById('top10-loading');
+            const content = document.getElementById('top10-content');
+            const error = document.getElementById('top10-error');
+
+            loading.style.display = 'block';
+            content.style.display = 'none';
+            error.style.display = 'none';
+
+            fetch('/analysis/deep/top10-views')
+                .then(r => r.json())
+                .then(data => {
+                    loading.style.display = 'none';
+                    if (data.error) {
+                        error.textContent = '加载失败: ' + data.error;
+                        error.style.display = 'block';
+                    } else {
+                        renderTop10(data);
+                        content.style.display = 'block';
+                    }
+                })
+                .catch(e => {
+                    loading.style.display = 'none';
+                    error.textContent = '加载失败: ' + e.message;
+                    error.style.display = 'block';
+                });
+        }
+
+        function renderTop10(data) {
+            const container = document.getElementById('top10-content');
+            let html = '';
+
+            // 总结
+            if (data.共同特征分析) {
+                const summary = data.共同特征分析;
+                html += `
+                    <div class="section">
+                        <h2>🎯 播放量前10视频 - 共同特征与成功公式</h2>
+                        <div class="summary-box">
+                            <h4>📈 核心数据</h4>
+                            <div class="summary-item">
+                                <strong>顶级视频数：${summary.顶级视频数}</strong>
+                                平均播放量：${summary.平均播放量}
+                            </div>
+                            <div class="summary-item">
+                                <strong>互动数据</strong>
+                                点赞率：${summary.平均点赞率} | 投币率：${summary.平均投币率} | 收藏率：${summary.平均收藏率} | 转发率：${summary.平均转发率}
+                            </div>
+                            <div class="summary-item">
+                                <strong>标题特征</strong>
+                                平均长度：${summary.平均标题长度}
+                            </div>
+                            <div class="summary-item">
+                                <strong>常见热门标签</strong>
+                                ${summary.最常见标签.map(t => `${t.标签}(${t.出现次数})`).join(' • ')}
+                            </div>
+                        </div>
+
+                        <h3>🚀 核心成功要素</h3>
+                        ${summary.核心成功要素.map(item => `<p style="line-height: 1.8; margin-bottom: 8px;">📌 ${item}</p>`).join('')}
+
+                        <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 10px; margin-top: 20px; font-size: 1.1em; font-weight: bold;">
+                            ✨ ${summary.成功公式}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 逐个视频分析
+            if (data.顶级视频列表) {
+                html += `<div class="section"><h2>📺 TOP10播放量视频  - 逐个拆解</h2>`;
+
+                data.顶级视频列表.forEach((video, idx) => {
+                    const tagsHtml = video.标签列表.slice(0, 5).map(tag => `<span class="tag">${tag}</span>`).join('');
+                    html += `
+                        <div class="video-card">
+                            <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                                <div class="rank">#${video.排名}</div>
+                                <div class="video-title">
+                                    <a href="${video.视频链接}" target="_blank">${video.标题}</a>
+                                </div>
+                            </div>
+
+                            <div class="tags">${tagsHtml}</div>
+
+                            <div class="stats-grid">
+                                <div class="stat-item">
+                                    <div class="stat-label">播放量</div>
+                                    <div class="stat-value">${(video.播放量/10000).toFixed(0)}w</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-label">点赞率</div>
+                                    <div class="stat-value highlight">${video.点赞率}%</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-label">投币率</div>
+                                    <div class="stat-value highlight">${video.投币率}%</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-label">转发率</div>
+                                    <div class="stat-value highlight">${video.转发率}%</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-label">综合互动</div>
+                                    <div class="stat-value" style="color: #667eea;">${video.综合互动率}%</div>
+                                </div>
+                            </div>
+
+                            <div class="reason">
+                                <strong>🔥 为什么火？</strong><br>
+                                ${video.热火原因}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function loadTop100Data() {
+            const loading = document.getElementById('top100-loading');
+            const content = document.getElementById('top100-content');
+            const error = document.getElementById('top100-error');
+
+            loading.style.display = 'block';
+            content.style.display = 'none';
+            error.style.display = 'none';
+
+            fetch('/analysis/deep/top100-coins')
+                .then(r => r.json())
+                .then(data => {
+                    loading.style.display = 'none';
+                    if (data.error) {
+                        error.textContent = '加载失败: ' + data.error;
+                        error.style.display = 'block';
+                    } else {
+                        renderTop100(data);
+                        content.style.display = 'block';
+                    }
+                })
+                .catch(e => {
+                    loading.style.display = 'none';
+                    error.textContent = '加载失败: ' + e.message;
+                    error.style.display = 'block';
+                });
+        }
+
+        function renderTop100(data) {
+            const container = document.getElementById('top100-content');
+            let html = `<div class="section">
+                            <h2>💎 投币数前100视频 - 优质视频标准</h2>
+                        </div>`;
+
+            // 数据特征
+            if (data.数据特征) {
+                const char = data.数据特征;
+                html += `
+                    <div class="section">
+                        <h3>📊 数据特征分析</h3>
+                        <table class="feature-table">
+                            <tr>
+                                <th>指标</th>
+                                <th>最小值</th>
+                                <th>平均值</th>
+                                <th>中位数</th>
+                                <th>最大值</th>
+                            </tr>
+                            <tr>
+                                <td><strong>投币数</strong></td>
+                                <td>${char.投币数范围.最小值}</td>
+                                <td>${char.投币数范围.平均值}</td>
+                                <td>${char.投币数范围.中位数}</td>
+                                <td>${char.投币数范围.最大值}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>播放量</strong></td>
+                                <td>${(char.播放量范围.最小值/10000).toFixed(1)}w</td>
+                                <td>${(char.播放量范围.平均值/10000).toFixed(1)}w</td>
+                                <td>${(char.播放量范围.中位数/10000).toFixed(1)}w</td>
+                                <td>${(char.播放量范围.最大值/10000).toFixed(1)}w</td>
+                            </tr>
+                            <tr>
+                                <td><strong>点赞率</strong></td>
+                                <td>${char.点赞率.最低值}%</td>
+                                <td>${char.点赞率.平均值}%</td>
+                                <td>-</td>
+                                <td>${char.点赞率.最高值}%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>投币率</strong></td>
+                                <td>${char.投币率.最低值}%</td>
+                                <td>${char.投币率.平均值}%</td>
+                                <td>-</td>
+                                <td>${char.投币率.最高值}%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>收藏率</strong></td>
+                                <td>${char.收藏率.最低值}%</td>
+                                <td>${char.收藏率.平均值}%</td>
+                                <td>-</td>
+                                <td>${char.收藏率.最高值}%</td>
+                            </tr>
+                        </table>
+                    </div>
+                `;
+            }
+
+            // 标签分析
+            if (data.标签分析) {
+                const tags = data.标签分析;
+                html += `
+                    <div class="section">
+                        <h3>🏷️ 标签特征</h3>
+                        <p>${tags.标签特点}</p>
+                        <div class="tags-analysis">
+                            ${tags.顶级标签.slice(0, 10).map(t => `
+                                <div class="tag-item">
+                                    <div class="tag-name">${t.标签}</div>
+                                    <div class="tag-count">出现 ${t.出现次数}次 (${t.占比})</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 标题分析
+            if (data.标题分析) {
+                const title = data.标题分析;
+                html += `
+                    <div class="section">
+                        <h3>📝 标题特征</h3>
+                        <div class="insight-box">
+                            <strong>📌 平均标题长度：</strong> ${title.平均标题长度}<br>
+                            <strong>📌 标题长度区间：</strong> ${title.标题长度区间}<br>
+                            <strong>📌 包含数字比例：</strong> ${title.包含数字的比例}<br>
+                            <strong>📌 包含表情符号：</strong> ${title.包含表情符号的比例}
+                        </div>
+                        <p style="margin-top: 15px; line-height: 1.8;">${title.标题特点}</p>
+                    </div>
+                `;
+            }
+
+            // 优质视频定义
+            if (data.优质视频定义) {
+                const def = data.优质视频定义;
+                html += `
+                    <div class="section">
+                        <h3>✨ 优质视频定义与三层级</h3>
+                        
+                        <div class="summary-box" style="margin: 20px 0;">
+                            <h4>📌 优质视频的数据标准</h4>
+                            <div class="summary-item">
+                                <strong>播放量：</strong> ${def.定义.播放量}
+                            </div>
+                            <div class="summary-item">
+                                <strong>点赞率：</strong> ${def.定义.点赞率}
+                            </div>
+                            <div class="summary-item">
+                                <strong>投币率：</strong> ${def.定义.投币率}
+                            </div>
+                            <div class="summary-item">
+                                <strong>收藏率：</strong> ${def.定义.收藏率}
+                            </div>
+                        </div>
+
+                        <h4 style="margin-top: 20px; color: white;">🎯 三个质量层级</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                            ${Object.entries(def.三个层级).map(([level, info]) => `
+                                <div style="background: white; padding: 20px; border-radius: 10px; border-left: 5px solid #667eea;">
+                                    <strong style="color: #667eea; font-size: 1.1em; display: block; margin-bottom: 10px;">🎖️ ${level === '优秀级' ? '优秀级（最高）' : level === '良好级' ? '良好级（中等）' : '推荐级（基础）'}</strong>
+                                    <p><strong>描述：</strong> ${info.描述}</p>
+                                    <p><strong>例子：</strong> ${info.例子}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <h4 style="color: white; margin-top: 20px;">🔐 优质视频的六个关键指标</h4>
+                        <ol style="margin-top: 10px; padding-left: 20px;">
+                            ${def.优质视频的六个关键指标.map(item => `<li style="margin-bottom: 10px;">${item}</li>`).join('')}
+                        </ol>
+                    </div>
+                `;
+            }
+
+            // 样本视频
+            if (data.样本视频) {
+                html += `
+                    <div class="section">
+                        <h3>📺 投币数前20样本视频</h3>
+                        <table class="feature-table" style="font-size: 0.95em;">
+                            <tr>
+                                <th>排名</th>
+                                <th>标题</th>
+                                <th>投币</th>
+                                <th>播放</th>
+                                <th>点赞率</th>
+                                <th>投币率</th>
+                            </tr>
+                            ${data.样本视频.map(v => `
+                                <tr>
+                                    <td>#${v.排名}</td>
+                                    <td><a href="${v.视频链接}" target="_blank" style="color: #667eea;">${v.标题.slice(0, 30)}...</a></td>
+                                    <td>${v.投币数}</td>
+                                    <td>${(v.播放量/10000).toFixed(1)}w</td>
+                                    <td>${v.点赞率}%</td>
+                                    <td>${v.投币率}%</td>
+                                </tr>
+                            `).join('')}
+                        </table>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // 首次加载
+        window.addEventListener('load', () => {
+            loadTop10Data();
+        });
+    </script>
+</body>
+</html>
